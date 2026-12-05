@@ -17,8 +17,14 @@ import {
   ELEMENT_PROPERTIES,
   MATERIAL_PRESETS,
   ECM_LITERATURE_RECORDS
-} from './ecmLiteratureDataset.js';
-import { runEcmPrediction } from './alloyPhysicsAndPredictor.js';
+} from './data/ecmLiteratureDataset.js';
+import { runEcmPrediction } from './engine/alloyPhysicsAndPredictor.js';
+import {
+  EcmCellSchematic,
+  AlloyCompositionChart,
+  FaradayAndLiteratureCharts,
+  ExportArtifactsBar
+} from './components/EcmArtifacts.jsx';
 
 const ELEMENT_LIST = Object.keys(ELEMENT_PROPERTIES);
 
@@ -30,6 +36,7 @@ const DEFAULT_FILTERS = {
   surfaceRoughness: true,
   overcut: true,
   alloyPhysics: true,
+  visualArtifacts: true,
   warnings: true,
   literature: true
 };
@@ -326,6 +333,7 @@ export default function App() {
                 ['surfaceRoughness', 'Surface Roughness (Ra)'],
                 ['overcut', 'Radial Overcut'],
                 ['alloyPhysics', 'Faraday & Alloy Descriptors'],
+                ['visualArtifacts', 'Visual Artifacts & Charts'],
                 ['warnings', 'Passivation & OOD Warnings'],
                 ['literature', 'Matching Research Papers']
               ].map(([key, label]) => (
@@ -485,6 +493,29 @@ export default function App() {
                   </div>
                 )}
 
+                {filters.visualArtifacts && (
+                  <>
+                    <EcmCellSchematic
+                      ecmType={ecmType}
+                      recommendedElectrolyte={result.recommendedElectrolyte}
+                      predictions={result.predictions}
+                      descriptors={result.descriptors}
+                      wtPct={result.normalized.wtPct}
+                    />
+                    <AlloyCompositionChart
+                      wtPct={result.normalized.wtPct}
+                      atPct={result.normalized.atPct}
+                      descriptors={result.descriptors}
+                      elementProperties={ELEMENT_PROPERTIES}
+                    />
+                    <FaradayAndLiteratureCharts
+                      descriptors={result.descriptors}
+                      ideaCurrentA={ideaCurrentA}
+                      topMatches={result.topMatches}
+                    />
+                  </>
+                )}
+
                 {filters.literature && (
                   <div className="panel">
                     <div className="step-header">
@@ -522,6 +553,18 @@ export default function App() {
                   </div>
                 )}
 
+                <ExportArtifactsBar
+                  result={result}
+                  basis={basis}
+                  ecmType={ecmType}
+                  electrolytePref={electrolytePref}
+                  goal={goal}
+                  userIdea={{
+                    currentA: ideaCurrentA ? parseFloat(ideaCurrentA) : null,
+                    voltageV: ideaVoltageV ? parseFloat(ideaVoltageV) : null
+                  }}
+                />
+
                 <div className="disclaimer-foot">
                   <CheckSquare size={15} />
                   <span>
@@ -552,6 +595,25 @@ export default function App() {
               <option value="Ferrous">Stainless Steels</option>
               <option value="Nickel-Titanium">NiTi Shape Memory</option>
             </select>
+          </div>
+
+          <div className="kb-summary-grid">
+            <div className="kb-stat">
+              <span>Verified Records</span>
+              <strong>{ECM_LITERATURE_RECORDS.length}</strong>
+            </div>
+            <div className="kb-stat">
+              <span>Open-Access Papers</span>
+              <strong>{ECM_LITERATURE_RECORDS.filter((r) => r.openAccess).length}</strong>
+            </div>
+            <div className="kb-stat">
+              <span>Alloy Families</span>
+              <strong>{new Set(ECM_LITERATURE_RECORDS.map((r) => r.alloyFamily)).size}</strong>
+            </div>
+            <div className="kb-stat">
+              <span>ECM Variants</span>
+              <strong>{new Set(ECM_LITERATURE_RECORDS.map((r) => r.ecmType)).size}</strong>
+            </div>
           </div>
 
           <div className="table-wrap">
